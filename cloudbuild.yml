@@ -1,0 +1,34 @@
+steps:
+  - name: 'ubuntu'
+    args: ['ls', '-R'] # This lists every file and folder in the repo
+
+  # Build and Push Backend
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build', 
+      '-t', 'gcr.io/$PROJECT_ID/backend',
+      '-f', './backend/Dockerfile', # Look inside the backend folder for the Dockerfile
+      '.'                   # Use the root folder as the context
+    ]
+  
+  # Deploy Backend to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args: ['run', 'deploy', 'backend-service', '--image', 'gcr.io/$PROJECT_ID/backend', '--region', 'europe-north2', '--platform', 'managed']
+
+  # Build Frontend (Vue)
+  - name: 'node:20'
+    entrypoint: pnpm
+    args: ['install']
+    dir: 'frontend'
+  - name: 'node:20'
+    entrypoint: pnpm
+    args: ['run', 'build']
+    dir: 'frontend'
+
+  # Sync Frontend to Cloud Storage
+  - name: 'gcr.io/cloud-builders/gsutil'
+    args: ['-m', 'rsync', '-r', 'frontend/dist', 'gs://your-frontend-bucket']
+
+options:
+  logging: CLOUD_LOGGING_ONLY

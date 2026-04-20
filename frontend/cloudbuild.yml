@@ -1,0 +1,29 @@
+steps:
+  # 1. Build the Vue app container
+  - name: 'gcr.io/cloud-builders/docker'
+    args: [
+      'build', 
+      '-t', 'europe-north2-docker.pkg.dev/$PROJECT_ID/sockerbageriet/frontend', 
+      '.'
+    ]
+    dir: 'frontend' # This ensures we are in the frontend folder
+
+  # 2. Push to Artifact Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    args: ['push', 'europe-north2-docker.pkg.dev/$PROJECT_ID/sockerbageriet/frontend']
+
+  # 3. Deploy to Cloud Run (Stockholm)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'bakery-frontend'
+      - '--image'
+      - 'europe-north2-docker.pkg.dev/$PROJECT_ID/sockerbageriet/frontend'
+      - '--region'
+      - 'europe-north2'
+      - '--allow-unauthenticated'
+
+options:
+  logging: CLOUD_LOGGING_ONLY
